@@ -1,6 +1,5 @@
 import mongoose, { model, Schema } from "mongoose";
 import { userRoles } from "../../middleware/auth.middleware.js";
-
 const userSchema=new Schema({
     name:{
         type: String,
@@ -34,8 +33,7 @@ const userSchema=new Schema({
     confirmEmail:{
         type:Boolean,
         default:false,
-
-    },
+},
     role:{
  type:String,
  default:userRoles.user,

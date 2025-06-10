@@ -1,4 +1,3 @@
-
 import mongoose  from "mongoose";
 const inbodyschema=mongoose.Schema({
 weight:{
@@ -25,20 +24,12 @@ goal:{
     type:String,
     required:true
 
-},
-
-    userId:{
+},    userId:{
         type:mongoose.Types.ObjectId,
         ref:"user",
     },
-
-
-
     //-------------------------------------------------------
     dietPlan: { type: mongoose.Schema.Types.ObjectId, ref: "DietPlan" } // ربط جدول التغذية
-
-
-
 },{
     timestamps:true
 }

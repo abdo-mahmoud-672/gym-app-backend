@@ -68,7 +68,7 @@ export const authorization = (accessRoles=[])=>{
             console.log({accessRoles,user:   req.user.role});
           console.log(accessRoles.includes(  req.user.role));
           if (!accessRoles.includes(  req.user.role)) {
-            return next(new Error("un authorized acount",{cause:403}))   //sbeha kda 
+            return next(new Error("un authorized acount",{cause:403}))    
 
           }
 

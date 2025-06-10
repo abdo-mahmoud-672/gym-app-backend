@@ -17,21 +17,11 @@ if (!user) {
     return next(new Error("invalid-login data",{cause:404}))
     
 }
-
-
-// if (!user.confirmEmail) {
-//     return next(new Error("please confirm your email first",{cause:400}))
-
-    
-// }
-
 const match=compareHash({plaintext:password,hashValue:user.password})
 
 if (!compareHash({plaintext:password,hashValue:user.password})) {
     return next(new Error("invalid-login data",{cause:400}))
-
-}
-
+} 
 const token=generateToken({
     payload:{id:user._id,isLoggedIn:true}
     ,signature: user.role==userRoles.admin?process.env.SIGNATURE_TOKEN_ADMIN:process.env.SIGNATURE_TOKEN
