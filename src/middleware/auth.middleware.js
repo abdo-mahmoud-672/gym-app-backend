@@ -8,7 +8,6 @@ export const userRoles={
     user:"User",
     admin:"Admin"
 }
-console.log(Object.values(userRoles));
 
 export const authontication = ()=>{
     
@@ -16,10 +15,11 @@ export const authontication = ()=>{
         async (req, res, next) => {
             const { authorization } = req.headers;
             const [bearer, token] = authorization?.split(" ")||[];
-            console.log([bearer,token]);
+           
+
             if(!bearer||!token){
-                // return res.status(400).json({message:"In-valid token components"})
-                return next(new Error("In-valid token parts",{cause:401}))   //sbeha kda 
+            
+                return next(new Error("In-valid token parts",{cause:401}))   
             }
     
             let signature=undefined
@@ -38,16 +38,14 @@ export const authontication = ()=>{
     
     
             const decoded = verifyToken({token, signature})
-            console.log(decoded);
     
             if (!decoded?.id) {
-                return next(new Error("In-valid token payload",{cause:400}))   //sbeha kda 
+                return next(new Error("In-valid token payload",{cause:400}))   
 
             }
             const user = await userModel.findById(decoded.id)
-            console.log(user);
             if (!user) {
-                return next(new Error("not aregister acount",{cause:404}))   //sbeha kda 
+                return next(new Error("not aregister acount",{cause:404}))   
 
             }
           
@@ -65,8 +63,7 @@ export const authorization = (accessRoles=[])=>{
     return asyncHandler(
         async (req, res, next) => {
         
-            console.log({accessRoles,user:   req.user.role});
-          console.log(accessRoles.includes(  req.user.role));
+            
           if (!accessRoles.includes(  req.user.role)) {
             return next(new Error("un authorized acount",{cause:403}))    
 

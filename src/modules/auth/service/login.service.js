@@ -30,7 +30,6 @@ const token=generateToken({
 
 const inbodyData = await inbodymodel.findOne({ userId: user._id });
 
-// return res.status(200).json({ message: "Signin"  , token })
 return successResponse({res, message:"Signin",data:{token},inbodyData})
 }
 )

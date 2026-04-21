@@ -1,18 +1,72 @@
 import { inbodymodel } from "../../../src/DB/model/inbody.model.js";
 import { dietPlanModel } from "../../../src/DB/model/dietplan.model.js";
 import { asyncHandler } from "../../utils/error/error.js";
-import axios from "axios";
 
+
+
+const generateLocalDietPlan = ({ weight, height, age, gender, workoutdays, goal }) => {
+
+  let calories = weight * 30;
+
+  if (goal === "lose") calories -= 500;
+  if (goal === "gain") calories += 500;
+
+  const protein = weight * 2;
+  const carbs = weight * 3;
+  const fat = weight * 1;
+
+  return {
+    user_info: { weight, height, age, gender, workoutdays, goal },
+    daily_totals: {
+      calories,
+      protein: `${protein}g`,
+      carbs: `${carbs}g`,
+      fat: `${fat}g`
+    },
+    weekly_plan: [] 
+  };
+};
+
+
+const generateAndSaveDietPlan = async (inbody) => {
+
+  const { weight, length, age, gender, workoutdays, goal, userId } = inbody;
+
+  const planData = generateLocalDietPlan({
+    weight,
+    height: length,
+    age,
+    gender,
+    workoutdays,
+    goal,
+  });
+
+  const newDietPlan = await dietPlanModel.create({
+    userId,
+    weekly_plan: planData.weekly_plan,
+    daily_totals: planData.daily_totals,
+    user_info: planData.user_info,
+    success: true,
+  });
+
+  inbody.dietPlan = newDietPlan._id;
+  await inbody.save();
+
+  return { planData, newDietPlan };
+};
+
+
+// 🔥 3. Add InBody
 const addinbody = asyncHandler(async (req, res) => {
+
   const { weight, length, age, gender, workoutdays, goal } = req.body;
-  const userId = req.user._id;
+  const userId = req.user?._id;
 
   if (!userId) {
-    throw new Error('User ID is required', { cause: 400 });
+    return res.status(400).json({ message: "User ID required" });
   }
 
-  // إنشاء بيانات InBody
-  const inbody = new inbodymodel({
+  const inbody = await inbodymodel.create({
     userId,
     weight,
     length,
@@ -22,76 +76,64 @@ const addinbody = asyncHandler(async (req, res) => {
     goal
   });
 
-  // حفظ بيانات InBody مبدئيًا
-  await inbody.save();
-
   try {
-    // إرسال البيانات إلى API الخاص بخطة الغذاء
-    const response = await axios.post('https://amohsen22.pythonanywhere.com/api/generate_meal_plan', {
-      height: length,
-      weight,
-      age,
-      gender,
-      activity_level: workoutdays,
-      goal
+    const { planData } = await generateAndSaveDietPlan(inbody);
+
+    res.status(201).json({
+      message: "InBody & Diet Plan created successfully",
+      inbody,
+      dietPlan: planData
     });
 
-    const planData = response?.data;
-
-    if (!planData || !planData.weekly_plan) {
-      return res.status(500).json({ message: 'API returned no plan', apiResponse: response.data });
-    }
-
-    // إنشاء dietPlan جديد وتخزينه في قاعدة البيانات
-    const newDietPlan = new dietPlanModel({
-      userId,
-      meals: Object.entries(planData.weekly_plan).map(([day, meals]) => ({
-        day,
-        breakfast: meals?.Breakfast?.[0] || {},
-        lunch: meals?.Lunch?.[0] || {},
-        snack: meals?.Snack?.[0] || {},
-        dinner: meals?.Dinner?.[0] || {}
-      }))
-    });
-
-    await newDietPlan.save();
-
-    // ربط الخطة مع inbody
-    inbody.dietPlan = newDietPlan._id;
-    await inbody.save();
-
-    res.json({ message: 'success', inbody, dietPlan: newDietPlan });
-
-  } catch (error) {
-    console.error('Error generating diet plan:', error.message);
-    res.status(500).json({ message: 'Failed to generate diet plan', error: error.message });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 });
 
+
+// 🔥 4. Get InBody
 const getinbody = asyncHandler(async (req, res) => {
-  const userId = req.user._id;
+
+  const userId = req.user?._id;
 
   if (!userId) {
-    return res.status(400).json({ message: 'User ID is required' });
+    return res.status(400).json({ message: "User ID required" });
   }
 
-  const inbody = await inbodymodel.findOne({ userId }).populate("dietPlan");
+  const inbody = await inbodymodel.findOne({ userId });
 
   if (!inbody) {
-    return res.status(404).json({ message: 'Inbody data not found' });
+    return res.status(404).json({ message: "InBody not found" });
   }
 
-  res.status(200).json({ inbody });
+  let dietPlanDoc = await dietPlanModel.findOne({ userId });
+
+  if (!dietPlanDoc || !dietPlanDoc.weekly_plan) {
+    const { newDietPlan } = await generateAndSaveDietPlan(inbody);
+    dietPlanDoc = newDietPlan;
+  }
+
+  res.status(200).json({
+    message: "Fetched successfully",
+    inbody,
+    dietPlan: dietPlanDoc
+  });
 });
 
+
 const updateinbody = asyncHandler(async (req, res) => {
+
   const { weight, length, age, gender, workoutdays, goal } = req.body;
-  const userId = req.user._id;
+  const userId = req.user?._id;
+
+  if (!userId) {
+    return res.status(400).json({ message: "User ID required" });
+  }
 
   let inbody = await inbodymodel.findOne({ userId });
 
   if (!inbody) {
-    inbody = new inbodymodel({
+    inbody = await inbodymodel.create({
       userId,
       weight,
       length,
@@ -100,23 +142,30 @@ const updateinbody = asyncHandler(async (req, res) => {
       workoutdays,
       goal
     });
+  } else {
+    inbody.weight = weight ?? inbody.weight;
+    inbody.length = length ?? inbody.length;
+    inbody.age = age ?? inbody.age;
+    inbody.gender = gender ?? inbody.gender;
+    inbody.workoutdays = workoutdays ?? inbody.workoutdays;
+    inbody.goal = goal ?? inbody.goal;
+
     await inbody.save();
-    return res.json({ message: 'InBody data created successfully', inbody });
   }
 
-  inbody.weight = weight || inbody.weight;
-  inbody.length = length || inbody.length;
-  inbody.age = age || inbody.age;
-  inbody.gender = gender || inbody.gender;
-  inbody.workoutdays = workoutdays || inbody.workoutdays;
-  inbody.goal = goal || inbody.goal;
+  try {
+    const { planData } = await generateAndSaveDietPlan(inbody);
 
-  await inbody.save();
-  return res.json({ message: 'Inbody data updated successfully', inbody });
+    res.status(200).json({
+      message: "Updated successfully",
+      inbody,
+      dietPlan: planData
+    });
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 });
 
-export {
-  addinbody,
-  updateinbody,
-  getinbody
-};
+
+export { addinbody, getinbody, updateinbody };

@@ -3,11 +3,10 @@
 
 import mongoose from "mongoose";
 const connectDB=async ()=>{
-    await mongoose.connect(process.env.DB_URI).then(res=>{
-        console.log(`DB connected`);
+    await mongoose.connect("mongodb://localhost:27017/gymmate").then(res=>{
         
     }).catch(err=>{
-        console.log(`fail to connect on DB`,err);
+        console.log(`fail to connect on DB`);
         
     })
 }

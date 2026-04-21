@@ -1,9 +1,9 @@
 import { dietPlanModel } from "../../../src/DB/model/dietplan.model.js";
 import { asyncHandler } from "../../utils/error/error.js";
-// import { generateDietPlan } from "./generatedietplan.js";
 
 
-export const getDietPlan = asyncHandler(async (req, res) => {
+export const 
+getDietPlan = asyncHandler(async (req, res) => {
     const userId = req.user._id;
 
     if (!userId) {
@@ -13,7 +13,6 @@ export const getDietPlan = asyncHandler(async (req, res) => {
     const dietPlan = await dietPlanModel.findOne({ userId });
 
     if (!dietPlan) {
-        // throw new Error('Diet Plan not found', { cause: 404 });
         dietPlan = await generateDietPlan(userId);
     }
 
